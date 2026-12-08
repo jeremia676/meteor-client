@@ -35,7 +35,7 @@ public final class ModuleTiers {
             "Burrow", "Criticals", "CrystalAura", "HoleFiller", "KillAura", "SelfAnvil", "SelfTrap",
             "SelfWeb", "Surround", "AutoCity", "Quiver",
             // combat helpers that act without your input
-            "AntiAnchor", "ArrowDodge", "AttributeSwap", "AutoArmor", "AutoEXP", "AutoTotem",
+            "AntiAnchor", "ArrowDodge", "AttributeSwap", "AutoArmor", "AutoEXP", "AutoXP", "AutoTotem",
             "AutoWeapon", "BowAimbot", "BowSpam", "Offhand"
         );
         borderline(
