@@ -94,6 +94,10 @@ public class MixinPlugin implements IMixinConfigPlugin {
         else if (mixinClassName.startsWith(mixinPackage + ".viafabricplus")) {
             return isVFPPresent;
         }
+        else if (mixinClassName.startsWith(mixinPackage + ".baritone")) {
+            // Baritone is compile-only here; its mixins must not be applied when it is not installed.
+            return FabricLoader.getInstance().isModLoaded("baritone");
+        }
 
 
         return true;
