@@ -15,8 +15,7 @@ import meteordevelopment.meteorclient.systems.Systems;
 import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.utils.network.Http;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.ClientConnection;
+import net.minecraft.network.Connection;
 
 import java.io.File;
 import java.net.InetSocketAddress;
@@ -159,16 +158,15 @@ public class ServerBlacklist extends System<ServerBlacklist> {
     private static String currentAddress() {
         if (mc == null) return "";
 
-        if (mc.getCurrentServerEntry() != null) {
-            String value = normalize(mc.getCurrentServerEntry().address);
+        if (mc.getCurrentServer() != null) {
+            String value = normalize(mc.getCurrentServer().ip);
             if (!value.isEmpty()) return value;
         }
 
-        ClientPlayNetworkHandler handler = mc.getNetworkHandler();
-        if (handler == null) return "";
+        if (mc.getConnection() == null) return "";
 
-        ClientConnection connection = handler.getConnection();
-        SocketAddress socketAddress = connection == null ? null : connection.getAddress();
+        Connection connection = mc.getConnection().getConnection();
+        SocketAddress socketAddress = connection == null ? null : connection.getRemoteAddress();
         if (!(socketAddress instanceof InetSocketAddress inet)) return "";
 
         String host = inet.getHostString();
