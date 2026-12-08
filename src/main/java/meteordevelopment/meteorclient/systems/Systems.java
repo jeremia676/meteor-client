@@ -14,6 +14,7 @@ import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.hud.Hud;
 import meteordevelopment.meteorclient.systems.macros.Macros;
 import meteordevelopment.meteorclient.systems.modules.CheatGate;
+import meteordevelopment.meteorclient.systems.modules.ServerBlacklist;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.profiles.Profiles;
 import meteordevelopment.meteorclient.systems.proxies.Proxies;
@@ -48,6 +49,9 @@ public class Systems {
 
         // Registers the colors from config tab. This allows rainbow colours to work for friends.
         config.settings.registerColorSettings(null);
+
+        // Servers on the public list always run without cheats, needs the config for its url
+        add(new ServerBlacklist());
 
         add(new Macros());
         add(new Friends());
