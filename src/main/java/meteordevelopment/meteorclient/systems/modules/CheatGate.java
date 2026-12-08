@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules;
 
+import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.game.ReceiveMessageEvent;
@@ -14,6 +15,7 @@ import meteordevelopment.meteorclient.systems.Systems;
 import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.orbit.EventHandler;
+import meteordevelopment.orbit.EventPriority;
 import net.minecraft.client.network.PlayerListEntry;
 
 import java.util.HashMap;
@@ -68,6 +70,10 @@ public class CheatGate extends System<CheatGate> {
      */
     public boolean available(Module module) {
         if (module.tier != ModuleTier.CHEAT) return true;
+
+        // Listed servers always run without cheats, no matter what was agreed in chat
+        if (ServerBlacklist.isBlacklisted()) return false;
+
         if (!enabled()) return true;
         return !inMultiplayer() || unlocked;
     }
@@ -82,6 +88,9 @@ public class CheatGate extends System<CheatGate> {
     public void reportBlocked(Module module) {
         if (mc.world == null || !enabled() || !inMultiplayer() || unlocked) return;
 
+        // On a listed server nothing is announced, the cheats are simply gone
+        if (ServerBlacklist.isBlacklisted()) return;
+
         ChatUtils.warning(
             "%s is a cheat and hidden in multiplayer. All %d players online have to type \"%s\" in chat to unlock cheats.",
             module.title, onlinePlayerNames().size(), keyword()
@@ -90,20 +99,24 @@ public class CheatGate extends System<CheatGate> {
 
     // Sessions
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST + 2)
     private void onGameJoined(GameJoinedEvent event) {
         consent.clear();
         unlocked = false;
 
+        // The blacklist handler may not have run yet, so check the address here
+        ServerBlacklist blacklist = ServerBlacklist.get();
+
+        // Listed servers stay quiet, they just run without cheats
+        if (blacklist != null && blacklist.evaluate()) {
+            int disabled = disableActiveCheats();
+            MeteorClient.LOG.info("Cheats hidden by the server blacklist ({} active cheats were disabled).", disabled);
+            return;
+        }
+
         if (!enabled() || !inMultiplayer()) return;
 
-        int disabled = 0;
-        for (Module module : Modules.get().getAll()) {
-            if (module.tier == ModuleTier.CHEAT && module.isActive()) {
-                module.disable();
-                disabled++;
-            }
-        }
+        int disabled = disableActiveCheats();
 
         String message = "Cheat modules are hidden on this server, everyone online has to type \"%s\" in chat to unlock them.";
         if (disabled > 0) message += " (%d) active cheats were disabled.";
@@ -111,10 +124,38 @@ public class CheatGate extends System<CheatGate> {
         ChatUtils.info(message, keyword(), disabled);
     }
 
-    @EventHandler
+    /**
+     * Called when the blacklist detects a server after the join event already ran. Cheats have to be switched off
+     * as soon as the address is known, even if the detection was late.
+     */
+    public void onBlacklistChanged() {
+        if (!ServerBlacklist.isBlacklisted()) return;
+
+        int disabled = disableActiveCheats();
+        if (disabled > 0) MeteorClient.LOG.info("Cheats hidden by the server blacklist ({} active cheats were disabled).", disabled);
+    }
+
+    private int disableActiveCheats() {
+        int disabled = 0;
+
+        for (Module module : Modules.get().getAll()) {
+            if (module.tier == ModuleTier.CHEAT && module.isActive()) {
+                module.disable();
+                disabled++;
+            }
+        }
+
+        return disabled;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST + 1)
     private void onGameLeft(GameLeftEvent event) {
         consent.clear();
         unlocked = false;
+
+        // A kick or disconnect must never leave cheats running. This runs before Modules unsubscribes them.
+        int disabled = disableActiveCheats();
+        if (disabled > 0) MeteorClient.LOG.info("Disabled {} cheat modules on disconnect.", disabled);
     }
 
     // Chat
@@ -122,6 +163,7 @@ public class CheatGate extends System<CheatGate> {
     @EventHandler
     private void onSendMessage(SendMessageEvent event) {
         if (!enabled() || unlocked || !inMultiplayer() || mc.player == null) return;
+        if (ServerBlacklist.isBlacklisted()) return;
 
         Config config = Config.get();
         String message = event.message == null ? "" : event.message.trim();
@@ -136,6 +178,7 @@ public class CheatGate extends System<CheatGate> {
     @EventHandler
     private void onReceiveMessage(ReceiveMessageEvent event) {
         if (!enabled() || unlocked || !inMultiplayer()) return;
+        if (ServerBlacklist.isBlacklisted()) return;
 
         String text = FORMATTING.matcher(event.getMessage().getString()).replaceAll("").trim();
         if (text.isEmpty()) return;

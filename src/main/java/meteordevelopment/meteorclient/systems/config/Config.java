@@ -12,6 +12,7 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.System;
 import meteordevelopment.meteorclient.systems.Systems;
 import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.systems.modules.ServerBlacklist;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
@@ -31,6 +32,7 @@ public class Config extends System<Config> {
     private final SettingGroup sgChat = settings.createGroup("Chat");
     private final SettingGroup sgMisc = settings.createGroup("Misc");
     private final SettingGroup sgCheatGate = settings.createGroup("Cheat Gate");
+    private final SettingGroup sgBlacklist = settings.createGroup("Server Blacklist");
 
     // Visual
 
@@ -219,6 +221,24 @@ public class Config extends System<Config> {
         .min(0)
         .sliderMax(900)
         .visible(cheatGate::get)
+        .build()
+    );
+
+    // Server Blacklist
+
+    public final Setting<Boolean> serverBlacklist = sgBlacklist.add(new BoolSetting.Builder()
+        .name("server-blacklist")
+        .description("Loads the public list of servers on which cheats are always disabled, and disables them silently there.")
+        .defaultValue(true)
+        .build()
+    );
+
+    public final Setting<String> serverBlacklistUrl = sgBlacklist.add(new StringSetting.Builder()
+        .name("blacklist-url")
+        .description("Where the list is downloaded from.")
+        .defaultValue(ServerBlacklist.DEFAULT_URL)
+        .visible(serverBlacklist::get)
+        .onChanged(url -> ServerBlacklist.refresh())
         .build()
     );
 
