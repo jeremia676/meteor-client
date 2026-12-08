@@ -35,7 +35,7 @@ import net.minecraft.client.render.state.WeatherRenderState;
 import net.minecraft.client.render.state.WorldBorderRenderState;
 import net.minecraft.client.render.state.WorldRenderState;
 import net.minecraft.client.util.Handle;
-import net.minecraft.client.util.ObjectAllocator;
+import net.minecraft.client.util.memory.ObjectAllocator;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;

@@ -30,7 +30,7 @@ public class MeteorToast implements Toast {
     private static final int TEXT_COLOR = Color.fromRGBA(220, 220, 220, 255);
     private static final Identifier TEXTURE = Identifier.of("toast/advancement");
     private static final long DEFAULT_DURATION = 6000;
-    private static final SoundInstance DEFAULT_SOUND = PositionedSoundInstance.master(SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 1.2f, 1);
+    private static final SoundInstance DEFAULT_SOUND = PositionedSoundInstance.ui(SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 1.2f, 1);
 
     // Toast fields
     private final @NotNull Text title;

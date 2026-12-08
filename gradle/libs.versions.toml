@@ -1,25 +1,25 @@
 [versions]
 # Fabric (https://fabricmc.net/develop)
 minecraft = "1.21.11"
-yarn-mappings = "1.21.11+build.3"
-fabric-loader = "0.18.2"
-fabric-api = "0.140.0+1.21.11"
+yarn-mappings = "1.21.11+build.6"
+fabric-loader = "0.20.1"
+fabric-api = "0.141.7+1.21.11"
 
 # Plugins
 # Loom (https://github.com/FabricMC/fabric-loom)
-loom = "1.14-SNAPSHOT"
+loom = "1.17.19"
 
 # Mods
 # Baritone (https://github.com/MeteorDevelopment/baritone)
-baritone = "1.21.10-SNAPSHOT"
+baritone = "1.21.11-SNAPSHOT"
 # Sodium (https://github.com/CaffeineMC/sodium-fabric)
-sodium = "mc1.21.11-0.8.7-fabric"
+sodium = "mc1.21.11-0.8.15-fabric"
 # Lithium (https://github.com/CaffeineMC/lithium-fabric)
-lithium = "mc1.21.11-0.21.3-fabric"
+lithium = "mc1.21.11-0.21.4-fabric"
 # Iris (https://github.com/IrisShaders/Iris)
-iris = "1.10.2+1.21.11-fabric"
+iris = "1.10.8+1.21.11-fabric"
 # ModMenu (https://github.com/TerraformersMC/ModMenu)
-modmenu = "15.0.0"
+modmenu = "17.0.1"
 # Orbit (https://github.com/MeteorDevelopment/orbit)
 orbit = "0.2.4"
 # Starscript (https://github.com/MeteorDevelopment/starscript)
@@ -29,11 +29,11 @@ discordipc = "1.1"
 # Reflections (https://github.com/ronmamo/reflections)
 reflections = "0.10.2"
 # Netty (https://github.com/netty/netty)
-netty = "4.2.7.Final"
+netty = "4.2.22.Final"
 # ViaFabricPlus (https://github.com/ViaVersion/ViaFabricPlus)
-viafabricplus = "4.4.0"
+viafabricplus = "4.4.15"
 # WaybackAuthLib (https://github.com/FlorianMichael/WaybackAuthLib)
-waybackauthlib = "1.0.1"
+waybackauthlib = "1.0.2"
 
 [libraries]
 # Fabric base
