@@ -49,12 +49,13 @@ public final class ModuleTiers {
         cheat(
             "AirPlace", "AutoClicker", "AutoGap", "BreakDelay", "FastUse", "GhostHand",
             "InstantRebreak", "LiquidInteract", "NoMiningTrace", "Reach", "SpeedMine",
-            "AntiHunger", "AutoMend", "AutoTool", "Multitask"
+            "AntiHunger", "AutoMend", "AutoTool", "Multitask",
+            // swaps and middle click actions automate interactions other players can see
+            "ChestSwap", "MiddleClickExtra"
         );
         borderline(
             // automates something you would do by hand anyway
-            "AntiAFK", "AutoEat", "AutoFish", "AutoReplenish", "ChestSwap", "EXPThrower",
-            "MiddleClickExtra",
+            "AntiAFK", "AutoEat", "AutoFish", "AutoReplenish", "EXPThrower",
             // packet tricks the server can not tell apart from a normal client
             "NoRotate", "PotionSaver", "Rotation"
         );
