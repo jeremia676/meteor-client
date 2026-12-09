@@ -42,7 +42,8 @@ can add a server with a pull request, removing one is up to the owner:
 
 - `ServerBlacklist` downloads `blacklist.json` at startup and hourly, and caches the last good copy in the client folder
   so it also works offline.
-- The address you connect to is matched against the list (lowercase, `host` or `host:port`, port `25565` dropped).
+- The address you connect to is matched against the list by domain: lowercase, no port, no protocol, and an entry
+  also covers every subdomain of it (`donutsmp.net` blocks `play.donutsmp.net`).
 - On a match every `CHEAT` module is disabled and hidden, and **nothing is announced**: no chat message on join, no
   warning when you try to toggle one, and the `cheat` keyword does not unlock them. They stay off until you leave.
 - `Config > Server Blacklist` has the toggle and the url (default
