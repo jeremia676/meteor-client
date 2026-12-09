@@ -138,7 +138,7 @@ public class ServerBlacklist extends System<ServerBlacklist> {
         boolean wasBlacklisted = blacklisted;
 
         address = currentAddress();
-        blacklisted = !address.isEmpty() && servers.contains(address);
+        blacklisted = matches(address);
 
         if (blacklisted && !wasBlacklisted) {
             MeteorClient.LOG.info("{} is on the cheat blacklist, cheats are disabled.", address);
@@ -172,14 +172,24 @@ public class ServerBlacklist extends System<ServerBlacklist> {
         String host = inet.getHostString();
         if (host == null || host.isBlank()) return "";
 
-        String value = normalize(host);
-        int port = inet.getPort();
-        if (port > 0 && port != 25565) value += ":" + port;
-        return value;
+        return normalize(host);
     }
 
     /**
-     * Brings an address into the shape used by the list: lowercase, no scheme, no path, no default port.
+     * An entry covers its own host and every subdomain of it, so one line per server network is enough.
+     */
+    private boolean matches(String host) {
+        if (host.isEmpty()) return false;
+
+        for (String entry : servers) {
+            if (host.equals(entry) || host.endsWith("." + entry)) return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Brings an address into the shape used by the list: lowercase, no scheme, no path, no port.
      */
     public static String normalize(String address) {
         if (address == null) return "";
@@ -193,7 +203,18 @@ public class ServerBlacklist extends System<ServerBlacklist> {
         if (slash >= 0) value = value.substring(0, slash);
 
         if (value.endsWith(".")) value = value.substring(0, value.length() - 1);
-        if (value.endsWith(":25565")) value = value.substring(0, value.length() - 6);
+
+        // The list is keyed by domain, the port never matters.
+        int close = value.lastIndexOf(']');
+        int colon = value.lastIndexOf(':');
+        if (colon > close) {
+            boolean port = colon < value.length() - 1;
+            for (int i = colon + 1; port && i < value.length(); i++) port = Character.isDigit(value.charAt(i));
+
+            if (port) value = value.substring(0, colon);
+        }
+
+        if (value.startsWith("[") && value.endsWith("]")) value = value.substring(1, value.length() - 1);
 
         return value;
     }
