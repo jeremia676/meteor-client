@@ -26,6 +26,29 @@
 ### Installation
 Follow the [guide](https://meteorclient.com/faq/installation) on the wiki.
 
+## Cheat gate
+Every module is classified as `LEGIT`, `BORDERLINE` or `CHEAT` in `systems/modules/ModuleTiers.java`. On servers the
+cheat tier is hidden and gets disabled, so you cannot see or toggle `Flight`, `Reach`, `KillAura`, `Freecam`, ... while
+playing with other people, everything else keeps working. Cheats come back on a server as soon as every player that is
+online typed the keyword `cheat` in chat, so the whole server agrees on them. Keyword, time window and the gate itself
+are configurable in `Config > Cheat Gate`. In singleplayer nothing is ever hidden.
+
+## Server blacklist
+Some servers scan the client (brand, plugin channels, sign translation keys) and kick anyone who runs a cheat client
+anyway. On those servers the cheats are switched off instead of hidden, so nothing has to be hidden in the first place.
+
+The list is public and lives in [jeremia676/server-blacklist](https://github.com/jeremia676/server-blacklist) — anyone
+can add a server with a pull request, removing one is up to the owner:
+
+- `ServerBlacklist` downloads `blacklist.json` at startup and hourly, and caches the last good copy in the client folder
+  so it also works offline.
+- The address you connect to is matched against the list (lowercase, `host` or `host:port`, port `25565` dropped).
+- On a match every `CHEAT` module is disabled and hidden, and **nothing is announced**: no chat message on join, no
+  warning when you try to toggle one, and the `cheat` keyword does not unlock them. They stay off until you leave.
+- `Config > Server Blacklist` has the toggle and the url (default
+  `https://raw.githubusercontent.com/jeremia676/server-blacklist/main/blacklist.json`).
+
+
 ## Contributions
 We will review and help with all reasonable pull requests as long as the guidelines below are met.
 
