@@ -46,8 +46,13 @@ can add a server with a pull request, removing one is up to the owner:
   also covers every subdomain of it (`donutsmp.net` blocks `play.donutsmp.net`).
 - On a match every `CHEAT` module is disabled and hidden, and **nothing is announced**: no chat message on join, no
   warning when you try to toggle one, and the `cheat` keyword does not unlock them. They stay off until you leave.
-- `Config > Server Blacklist` has the toggle and the url (default
-  `https://raw.githubusercontent.com/jeremia676/server-blacklist/main/blacklist.json`).
+- `whitelist.json` in the same repository lists servers that always keep their cheats; it wins over the blacklist, so
+  a server listed there is never disabled.
+- Anyone can add a server on the page without a GitHub account, ten per day and IP; deletions and every whitelist
+  entry stay with the owner.
+- `Config > Server Blacklist` has the toggle and both urls (default
+  `https://raw.githubusercontent.com/jeremia676/server-blacklist/main/blacklist.json` and
+  `…/whitelist.json`).
 
 
 ## Contributions
