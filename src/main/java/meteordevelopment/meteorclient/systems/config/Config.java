@@ -242,6 +242,15 @@ public class Config extends System<Config> {
         .build()
     );
 
+    public final Setting<String> serverWhitelistUrl = sgBlacklist.add(new StringSetting.Builder()
+        .name("whitelist-url")
+        .description("Servers on this list are never blacklisted, they always keep their cheats.")
+        .defaultValue(ServerBlacklist.DEFAULT_WHITELIST_URL)
+        .visible(serverBlacklist::get)
+        .onChanged(url -> ServerBlacklist.refresh())
+        .build()
+    );
+
     public List<String> dontShowAgainPrompts = new ArrayList<>();
 
     public Config() {

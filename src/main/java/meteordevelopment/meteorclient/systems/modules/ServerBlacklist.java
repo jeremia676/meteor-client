@@ -32,24 +32,28 @@ import java.util.Set;
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 /**
- * Downloads the public list of servers on which cheats are always disabled.
+ * Downloads the public list of servers on which cheats are always disabled, plus the whitelist of servers
+ * that always keep them.
  *
- * <p>The list lives in the {@code jeremia676/server-blacklist} repository and can be edited by anyone through a
- * pull request. It is fetched at startup and refreshed hourly, the last successful body is cached so the client
- * also works offline.
+ * <p>Both lists live in the {@code jeremia676/server-blacklist} repository and can be edited through the
+ * website or a pull request. They are fetched at startup and refreshed hourly, the last successful body is
+ * cached so the client also works offline.
  */
 public class ServerBlacklist extends System<ServerBlacklist> {
     public static final String DEFAULT_URL = "https://raw.githubusercontent.com/jeremia676/server-blacklist/main/blacklist.json";
+    public static final String DEFAULT_WHITELIST_URL = "https://raw.githubusercontent.com/jeremia676/server-blacklist/main/whitelist.json";
 
     private static final long REFRESH_INTERVAL = 60L * 60L * 1000L;
     private static final String CACHE_FILE = "server-blacklist.json";
     private static final String ETAG_FILE = "server-blacklist.etag";
+    private static final String WHITELIST_CACHE_FILE = "server-whitelist.json";
+    private static final String WHITELIST_ETAG_FILE = "server-whitelist.etag";
 
     private static final Gson GSON = new Gson();
 
-    private volatile Set<String> servers = Set.of();
-    private volatile String updated;
-    private volatile long lastUpdate;
+    private final RemoteList blacklist = new RemoteList(CACHE_FILE, ETAG_FILE);
+    private final RemoteList whitelist = new RemoteList(WHITELIST_CACHE_FILE, WHITELIST_ETAG_FILE);
+
     private volatile boolean updating;
 
     private volatile boolean blacklisted;
@@ -57,7 +61,7 @@ public class ServerBlacklist extends System<ServerBlacklist> {
     private int recheckTicks;
 
     public ServerBlacklist() {
-        // Nothing to save, the list is downloaded and cached as plain json.
+        // Nothing to save, the lists are downloaded and cached as plain json.
         super(null);
     }
 
@@ -83,7 +87,8 @@ public class ServerBlacklist extends System<ServerBlacklist> {
 
     @Override
     public void init() {
-        readCache();
+        readCache(blacklist);
+        readCache(whitelist);
         update(true);
     }
 
@@ -96,11 +101,11 @@ public class ServerBlacklist extends System<ServerBlacklist> {
     }
 
     public int size() {
-        return servers.size();
+        return blacklist.hosts.size();
     }
 
     public String getUpdated() {
-        return updated;
+        return blacklist.updated;
     }
 
     // Sessions
@@ -139,7 +144,10 @@ public class ServerBlacklist extends System<ServerBlacklist> {
         boolean wasBlacklisted = blacklisted;
 
         address = currentAddress();
-        blacklisted = matches(address);
+
+        // The whitelist wins: a server listed there keeps its cheats even if it also ended up on the blacklist.
+        boolean whitelisted = covers(whitelist.hosts, address);
+        blacklisted = !whitelisted && covers(blacklist.hosts, address);
 
         if (blacklisted && !wasBlacklisted) {
             MeteorClient.LOG.info("{} is on the cheat blacklist, cheats are disabled.", address);
@@ -180,10 +188,10 @@ public class ServerBlacklist extends System<ServerBlacklist> {
     /**
      * An entry covers its own host and every subdomain of it, so one line per server network is enough.
      */
-    private boolean matches(String host) {
+    private static boolean covers(Set<String> hosts, String host) {
         if (host.isEmpty()) return false;
 
-        for (String entry : servers) {
+        for (String entry : hosts) {
             if (host.equals(entry) || host.endsWith("." + entry)) return true;
         }
 
@@ -191,7 +199,7 @@ public class ServerBlacklist extends System<ServerBlacklist> {
     }
 
     /**
-     * Brings an address into the shape used by the list: lowercase, no scheme, no path, no port.
+     * Brings an address into the shape used by the lists: lowercase, no scheme, no path, no port.
      */
     public static String normalize(String address) {
         if (address == null) return "";
@@ -227,25 +235,39 @@ public class ServerBlacklist extends System<ServerBlacklist> {
         if (!enabled()) return;
 
         long now = java.lang.System.currentTimeMillis();
-        if (!force && now - lastUpdate < REFRESH_INTERVAL) return;
+        boolean due = force
+            || now - blacklist.lastUpdate >= REFRESH_INTERVAL
+            || now - whitelist.lastUpdate >= REFRESH_INTERVAL;
+
+        if (!due) return;
 
         synchronized (this) {
             if (updating) return;
-
             updating = true;
-            lastUpdate = now;
         }
 
-        Thread thread = new Thread(this::download, "Meteor-Blacklist");
+        Thread thread = new Thread(() -> {
+            try {
+                download(blacklist, url());
+                download(whitelist, whitelistUrl());
+            } finally {
+                updating = false;
+
+                // Evaluate on the main thread, toggling modules from the download thread is not safe.
+                recheckTicks = 1;
+            }
+        }, "Meteor-Blacklist");
         thread.setDaemon(true);
         thread.start();
     }
 
-    private void download() {
-        try {
-            String etag = readEtag();
+    private void download(RemoteList list, String url) {
+        list.lastUpdate = java.lang.System.currentTimeMillis();
 
-            Http.Request request = Http.get(url()).ignoreExceptions();
+        try {
+            String etag = readEtag(list);
+
+            Http.Request request = Http.get(url).ignoreExceptions();
             if (etag != null && !etag.isEmpty()) request.header("If-None-Match", etag);
 
             HttpResponse<String> response = request.sendStringResponse();
@@ -256,23 +278,18 @@ public class ServerBlacklist extends System<ServerBlacklist> {
 
             if (code == Http.SUCCESS) {
                 String body = response.body();
-                if (apply(body)) {
-                    writeCache(body, response.headers().firstValue("ETag").orElse(""));
+                if (apply(list, body)) {
+                    writeCache(list, body, response.headers().firstValue("ETag").orElse(""));
                 }
             } else {
-                MeteorClient.LOG.warn("Could not load the server blacklist (HTTP {}).", code);
+                MeteorClient.LOG.warn("Could not load {} (HTTP {}).", url, code);
             }
         } catch (Exception e) {
-            MeteorClient.LOG.warn("Could not load the server blacklist.", e);
-        } finally {
-            updating = false;
-
-            // Evaluate on the main thread, toggling modules from the download thread is not safe.
-            recheckTicks = 1;
+            MeteorClient.LOG.warn("Could not load {}.", url, e);
         }
     }
 
-    private boolean apply(String body) {
+    private boolean apply(RemoteList list, String body) {
         try {
             Response response = GSON.fromJson(body, Response.class);
             if (response == null || response.servers == null) return false;
@@ -285,40 +302,40 @@ public class ServerBlacklist extends System<ServerBlacklist> {
                 if (!value.isEmpty()) parsed.add(value);
             }
 
-            servers = Set.copyOf(parsed);
-            updated = response.updated;
+            list.hosts = Set.copyOf(parsed);
+            list.updated = response.updated;
 
             return true;
         } catch (Exception e) {
-            MeteorClient.LOG.warn("The server blacklist could not be parsed.", e);
+            MeteorClient.LOG.warn("A server list could not be parsed.", e);
             return false;
         }
     }
 
     // Cache
 
-    private void readCache() {
-        File file = new File(MeteorClient.FOLDER, CACHE_FILE);
+    private void readCache(RemoteList list) {
+        File file = new File(MeteorClient.FOLDER, list.cacheFile);
         if (!file.exists()) return;
 
         try {
-            apply(Files.readString(file.toPath(), StandardCharsets.UTF_8));
+            apply(list, Files.readString(file.toPath(), StandardCharsets.UTF_8));
         } catch (Exception e) {
-            MeteorClient.LOG.warn("Could not read the cached server blacklist.", e);
+            MeteorClient.LOG.warn("Could not read the cached server list {}.", list.cacheFile, e);
         }
     }
 
-    private void writeCache(String body, String etag) {
+    private void writeCache(RemoteList list, String body, String etag) {
         try {
-            Files.writeString(new File(MeteorClient.FOLDER, CACHE_FILE).toPath(), body, StandardCharsets.UTF_8);
-            Files.writeString(new File(MeteorClient.FOLDER, ETAG_FILE).toPath(), etag == null ? "" : etag, StandardCharsets.UTF_8);
+            Files.writeString(new File(MeteorClient.FOLDER, list.cacheFile).toPath(), body, StandardCharsets.UTF_8);
+            Files.writeString(new File(MeteorClient.FOLDER, list.etagFile).toPath(), etag == null ? "" : etag, StandardCharsets.UTF_8);
         } catch (Exception e) {
-            MeteorClient.LOG.warn("Could not cache the server blacklist.", e);
+            MeteorClient.LOG.warn("Could not cache the server list {}.", list.cacheFile, e);
         }
     }
 
-    private String readEtag() {
-        File file = new File(MeteorClient.FOLDER, ETAG_FILE);
+    private String readEtag(RemoteList list) {
+        File file = new File(MeteorClient.FOLDER, list.etagFile);
         if (!file.exists()) return null;
 
         try {
@@ -341,6 +358,28 @@ public class ServerBlacklist extends System<ServerBlacklist> {
 
         String value = config.serverBlacklistUrl.get();
         return value == null || value.isBlank() ? DEFAULT_URL : value.trim();
+    }
+
+    private String whitelistUrl() {
+        Config config = Config.get();
+        if (config == null) return DEFAULT_WHITELIST_URL;
+
+        String value = config.serverWhitelistUrl.get();
+        return value == null || value.isBlank() ? DEFAULT_WHITELIST_URL : value.trim();
+    }
+
+    private static class RemoteList {
+        final String cacheFile;
+        final String etagFile;
+
+        volatile Set<String> hosts = Set.of();
+        volatile String updated;
+        volatile long lastUpdate;
+
+        RemoteList(String cacheFile, String etagFile) {
+            this.cacheFile = cacheFile;
+            this.etagFile = etagFile;
+        }
     }
 
     private static class Response {
